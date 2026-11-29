@@ -314,7 +314,7 @@ static struct discord_interaction_callback_data *list_data_create(u64snowflake c
 	// clamp page number
 	page_number = page_number < 1 ? 1 : page_number;
 	
-	*arena = Arena_new(8192); // this should be more than enough
+	*arena = Arena_new(10240); // this should be more than enough
 	struct discord_interaction_callback_data *data = Arena_allocz(*arena, sizeof(*data));
 	
 	int64_t count;
@@ -330,7 +330,7 @@ static struct discord_interaction_callback_data *list_data_create(u64snowflake c
 	
 	zblock_feed_info feeds[LIST_PAGE_SIZE];
 	int num_retrieved;
-	error = zblock_feed_info_retrieve_chunk_channel(database_conn, channel_id, (page_number - 1) * LIST_PAGE_SIZE, LIST_PAGE_SIZE, feeds, &num_retrieved);
+	error = zblock_feed_info_retrieve_chunk_channel(database_conn, channel_id, (page_number - 1) * LIST_PAGE_SIZE, LIST_PAGE_SIZE, feeds, *arena, &num_retrieved);
 	if (error) {
 		char *msg = Arena_alloc(*arena, sizeof(DISCORD_MAX_MESSAGE_LEN));
 		snprintf(msg, DISCORD_MAX_MESSAGE_LEN, "Error creating list: %s", zblock_feed_info_strerror(error));

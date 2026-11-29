@@ -17,6 +17,7 @@
 
 #include "config.h"
 #include "feed_info.h"
+#include "arena.h"
 
 static const char *ZBLOCK_FEED_INFO_ERRORS[] = {
 	"OK",
@@ -275,9 +276,10 @@ zblock_feed_info_err zblock_feed_info_count_channel(PGconn *conn, u64snowflake c
 
 // returns a chunk of feeds for the given channel in the array provided by chunk.
 // assumes chunk was preallocated with the number of elements in size
+// arena is the memory arena to allocate the strings for the url, last_pubDate, and title of each feed to
 // num_retrieved is an optional parameter that will contain the number of feeds actually retrieved (in case it is less)
-zblock_feed_info_err zblock_feed_info_retrieve_chunk_channel(PGconn *conn, u64snowflake channel_id, uint64_t offset, size_t size, zblock_feed_info *chunk, int *num_retrieved) {
-	if (!conn || !chunk) return ZBLOCK_FEED_INFO_INVALID_ARGS;
+zblock_feed_info_err zblock_feed_info_retrieve_chunk_channel(PGconn *conn, u64snowflake channel_id, uint64_t offset, size_t size, zblock_feed_info *chunk, Arena *arena, int *num_retrieved) {
+	if (!conn || !chunk || !arena) return ZBLOCK_FEED_INFO_INVALID_ARGS;
 	
 	uint64_t channel_id_be = htobe64(channel_id);
 	uint64_t offset_be = htobe64(offset);
@@ -300,10 +302,23 @@ zblock_feed_info_err zblock_feed_info_retrieve_chunk_channel(PGconn *conn, u64sn
 	int nfeeds = PQntuples(res);
 	if (num_retrieved) *num_retrieved = nfeeds;
 	for (int i = 0; i < nfeeds; ++i) {
-		chunk[i].url = strdup(PQgetvalue(res, i, 0));
-		chunk[i].last_pubDate = strdup(PQgetvalue(res, i, 1));
+		char *url_data = PQgetvalue(res, i, 0);
+		size_t url_len = strlen(url_data) + 1;
+		chunk[i].url = Arena_alloc(arena, url_len);
+		if (chunk[i].url) memcpy(chunk[i].url, url_data, url_len);
+
+		char *last_pubDate_data = PQgetvalue(res, i, 1);
+		size_t last_pubDate_len = strlen(last_pubDate_data) + 1;
+		chunk[i].last_pubDate = Arena_alloc(arena, last_pubDate_len);
+		if (chunk[i].last_pubDate) memcpy(chunk[i].last_pubDate, last_pubDate_data, last_pubDate_len);
+		
 		chunk[i].channel_id = be64toh(*(uint64_t *) PQgetvalue(res, i, 2));
-		chunk[i].title = strdup(PQgetvalue(res, i, 3));
+
+		char *title_data = PQgetvalue(res, i, 3);
+		size_t title_len = strlen(title_data) + 1;
+		chunk[i].title = Arena_alloc(arena, title_len);
+		if (chunk[i].title) memcpy(chunk[i].title, title_data, title_len);
+		
 		chunk[i].guild_id = be64toh(*(uint64_t *) PQgetvalue(res, i, 4));
 		
 		if (!chunk[i].url || !chunk[i].last_pubDate || !chunk[i].title) {

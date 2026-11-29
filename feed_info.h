@@ -5,6 +5,8 @@
 
 #include <libpq-fe.h>
 
+#include "arena.h"
+
 typedef struct {
 	char *url;
 	char *last_pubDate;
@@ -74,7 +76,8 @@ zblock_feed_info_err zblock_feed_info_count_channel(PGconn *conn, u64snowflake c
 
 // returns a chunk of feeds for the given channel in the array provided by chunk.
 // assumes chunk was preallocated with the number of elements in size
+// arena is the memory arena to allocate the strings for the url, last_pubDate, and title of each feed to
 // num_retrieved is an optional parameter that will contain the number of feeds actually retrieved (in case it is less)
-zblock_feed_info_err zblock_feed_info_retrieve_chunk_channel(PGconn *conn, u64snowflake channel_id, uint64_t offset, size_t size, zblock_feed_info *chunk, int *num_retrieved);
+zblock_feed_info_err zblock_feed_info_retrieve_chunk_channel(PGconn *conn, u64snowflake channel_id, uint64_t offset, size_t size, zblock_feed_info *chunk, Arena *arena, int *num_retrieved);
 
 #endif
