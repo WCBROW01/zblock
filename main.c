@@ -314,7 +314,7 @@ static struct discord_interaction_callback_data *list_data_create(u64snowflake c
 	// clamp page number
 	page_number = page_number < 1 ? 1 : page_number;
 	
-	*arena = Arena_new(8192); // this should be more than enough
+	*arena = Arena_new(10240); // this should be more than enough
 	struct discord_interaction_callback_data *data = Arena_allocz(*arena, sizeof(*data));
 	
 	int64_t count;
