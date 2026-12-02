@@ -352,10 +352,8 @@ static struct discord_interaction_callback_data *list_data_create(u64snowflake c
 	action_row->components->array = Arena_allocz(*arena, action_row->components->size * sizeof(*action_row->components->array));
 	struct discord_component *buttons = action_row->components->array;
 	// create emojis
-	struct discord_emoji *back_arrow = Arena_allocz(*arena, sizeof(*back_arrow));
-	back_arrow->name = "◀️";
-	struct discord_emoji *next_arrow = Arena_allocz(*arena, sizeof(*next_arrow));
-	next_arrow->name = "▶️";
+	static struct discord_emoji back_arrow = { .name = "◀️" };
+	static struct discord_emoji next_arrow = { .name = "▶️" };
 	// create button ids
 	int back_id_size = snprintf(NULL, 0, "list_page%d", page_number - 1) + 1;
 	char *back_id = Arena_alloc(*arena, back_id_size);
@@ -370,7 +368,7 @@ static struct discord_interaction_callback_data *list_data_create(u64snowflake c
 		.style = DISCORD_BUTTON_SECONDARY,
 		.custom_id = back_id,
 		.label = "Back",
-		.emoji = back_arrow
+		.emoji = &back_arrow
 	};
 	buttons[1] = (struct discord_component) {
 		.type = DISCORD_COMPONENT_BUTTON,
@@ -378,7 +376,7 @@ static struct discord_interaction_callback_data *list_data_create(u64snowflake c
 		.style = DISCORD_BUTTON_SECONDARY,
 		.custom_id = next_id,
 		.label = "Next",
-		.emoji = next_arrow
+		.emoji = &next_arrow
 	};
 	
 	// create embed
