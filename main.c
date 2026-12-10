@@ -160,7 +160,7 @@ static void *thread_retrieve_feeds(void *arg) {
 						zblock_feed_info_minimal updated_feed = feed_buffer->info;
 						bool update_pubDate = false;
 						while (item) {
-							time_t item_pubDate_time = pubDate_to_time_t(item->pubDate)
+							time_t item_pubDate_time = pubDate_to_time_t(item->pubDate);
 							if (item_pubDate_time > last_pubDate_time) {
 								if (item_pubDate_time > pubDate_to_time_t(updated_feed.last_pubDate)) {
 									update_pubDate = true;
