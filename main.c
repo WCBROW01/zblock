@@ -157,25 +157,28 @@ static void *thread_retrieve_feeds(void *arg) {
 						// get publication date of entries and send any new ones
 						time_t last_pubDate_time = pubDate_to_time_t(feed_buffer->info.last_pubDate);
 						mrss_item_t *item = mrss_feed->item;
+						zblock_feed_info_minimal updated_feed = feed_buffer->info;
 						bool update_pubDate = false;
-						while (item && pubDate_to_time_t(item->pubDate) > last_pubDate_time) {
-							update_pubDate = true;
+						while (item) {
+							time_t item_pubDate_time = pubDate_to_time_t(item->pubDate)
+							if (item_pubDate_time > last_pubDate_time) {
+								if (item_pubDate_time > pubDate_to_time_t(updated_feed.last_pubDate)) {
+									update_pubDate = true;
+									updated_feed.last_pubDate = mrss_feed->item->pubDate;
+								}
 							
-							// Send new entry in the feed
-							char msg[DISCORD_MAX_MESSAGE_LEN];
-							// format link with entry title if one exists
-							if (item->title) snprintf(msg, sizeof(msg), "### %s\n[%s](%s)", mrss_feed->title, item->title, item->link);
-							else snprintf(msg, sizeof(msg), "### %s\n%s", mrss_feed->title, item->link);
-							struct discord_create_message res = { .content = msg };
-							discord_create_message(client, feed_buffer->info.channel_id, &res, NULL);
+								// Send new entry in the feed
+								char msg[DISCORD_MAX_MESSAGE_LEN];
+								// format link with entry title if one exists
+								if (item->title) snprintf(msg, sizeof(msg), "### %s\n[%s](%s)", mrss_feed->title, item->title, item->link);
+								else snprintf(msg, sizeof(msg), "### %s\n%s", mrss_feed->title, item->link);
+								struct discord_create_message res = { .content = msg };
+								discord_create_message(client, feed_buffer->info.channel_id, &res, NULL);
+							}
 							item = item->next;
 						}
 						
-						if (update_pubDate) {
-							zblock_feed_info_minimal updated_feed = feed_buffer->info;
-							updated_feed.last_pubDate = mrss_feed->item->pubDate;
-							zblock_feed_info_update(database_conn, &updated_feed);
-						}
+						if (update_pubDate) zblock_feed_info_update(database_conn, &updated_feed);
 						
 						// done with our feed!
 						mrss_free(mrss_feed);
