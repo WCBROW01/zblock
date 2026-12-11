@@ -164,7 +164,7 @@ static void *thread_retrieve_feeds(void *arg) {
 							if (item_pubDate_time > last_pubDate_time) {
 								if (item_pubDate_time > pubDate_to_time_t(updated_feed.last_pubDate)) {
 									update_pubDate = true;
-									updated_feed.last_pubDate = mrss_feed->item->pubDate;
+									updated_feed.last_pubDate = item->pubDate;
 								}
 							
 								// Send new entry in the feed
